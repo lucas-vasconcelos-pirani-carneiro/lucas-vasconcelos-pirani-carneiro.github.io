@@ -337,15 +337,16 @@ const icons = {
   :global(.markdown a) { color: #0875dc; text-decoration: underline; text-decoration-color: #bad9f5; text-underline-offset: 3px; }
   :global(.markdown blockquote) { margin: 18px 0; padding: 3px 0 3px 16px; border-left: 3px solid #dce3e8; color: #68727b; }
   :global(.markdown .markdown-alert) { margin: 18px 0; padding: 12px 16px; border-left: 3px solid #0969da; border-radius: 4px; background: #f5f9ff; color: #46515c; }
-  :global(.markdown .markdown-alert::before) { display: block; margin-bottom: 5px; color: #0969da; content: attr(data-alert); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+  :global(.markdown .markdown-alert-title) { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: #0969da; font-size: 15px; font-weight: 600; }
+  :global(.markdown .markdown-alert-icon) { flex: 0 0 17px; width: 17px; height: 17px; }
   :global(.markdown .markdown-alert > :first-child) { margin-top: 0; }
   :global(.markdown .markdown-alert > :last-child) { margin-bottom: 0; }
   :global(.markdown .markdown-alert-tip) { border-color: #1a7f37; background: #f2fbf4; }
-  :global(.markdown .markdown-alert-tip::before) { color: #1a7f37; }
+  :global(.markdown .markdown-alert-tip .markdown-alert-title) { color: #1a7f37; }
   :global(.markdown .markdown-alert-important) { border-color: #8250df; background: #f8f5ff; }
-  :global(.markdown .markdown-alert-important::before) { color: #8250df; }
+  :global(.markdown .markdown-alert-important .markdown-alert-title) { color: #8250df; }
   :global(.markdown .markdown-alert-warning), :global(.markdown .markdown-alert-caution) { border-color: #bf8700; background: #fff9e9; }
-  :global(.markdown .markdown-alert-warning::before), :global(.markdown .markdown-alert-caution::before) { color: #9a6700; }
+  :global(.markdown .markdown-alert-warning .markdown-alert-title), :global(.markdown .markdown-alert-caution .markdown-alert-title) { color: #9a6700; }
   :global(.markdown pre) { max-width: 100%; overflow-x: auto; padding: 17px 19px; border-radius: 6px; background: #f4f6f8; font-size: 13px; line-height: 1.6; }
   :global(.code-block) { position: relative; margin: 18px 0; }
   :global(.code-block pre) { margin: 0; }

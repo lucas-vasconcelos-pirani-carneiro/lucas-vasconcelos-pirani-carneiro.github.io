@@ -20,7 +20,6 @@ export async function getStaticPaths() {
 
 const { entry, title } = Astro.props;
 const { Content, headings } = await render(entry);
-const toc = headings.filter((heading: MarkdownHeading) => heading.depth > 1 && heading.depth <= 3);
 const visibleEntries = (await getCollection('cNotes')).filter((item) => ![
   '02-marcos-historicos',
   '03-conceitos-preliminares',
@@ -28,15 +27,44 @@ const visibleEntries = (await getCollection('cNotes')).filter((item) => ![
 ].includes(item.id));
 const topics = await Promise.all(visibleEntries.map(async (item) => {
   const { headings: itemHeadings } = await render(item);
+  const itemTitle = itemHeadings.find((heading: MarkdownHeading) => heading.depth === 1)?.text ?? item.id;
+  const itemSubtopics: Array<{
+    id: string;
+    parentId?: string;
+    label: string;
+    href: string;
+    depth: number;
+    hasChildren: boolean;
+  }> = [];
+  const headingStack: typeof itemSubtopics = [];
+  const itemPageUrl = sitePath(`/anotacoes/computacao/c/${item.id}/`);
+
+  for (const [index, heading] of itemHeadings.entries()) {
+    if (heading.depth <= 1) continue;
+    while (headingStack.length > 0 && headingStack.at(-1)!.depth >= heading.depth) headingStack.pop();
+    const parent = headingStack.at(-1);
+    const node = {
+      id: `${item.id}-heading-${index}`,
+      parentId: parent?.id,
+      label: heading.text,
+      href: `${itemPageUrl}#${heading.slug}`,
+      depth: heading.depth,
+      hasChildren: false,
+    };
+    if (parent) parent.hasChildren = true;
+    itemSubtopics.push(node);
+    headingStack.push(node);
+  }
   return {
-    label: itemHeadings.find((heading: MarkdownHeading) => heading.depth === 1)?.text ?? item.id,
+    id: item.id,
+    label: itemTitle,
     href: sitePath(`/anotacoes/computacao/c/${item.id}/`),
+    subtopics: itemSubtopics,
   };
 }));
-const subtopics = toc.map((heading) => ({ label: heading.text, href: `#${heading.slug}`, depth: heading.depth }));
 ---
 
-<NotesLayout title={title} topics={topics} activeTopic={sitePath(`/anotacoes/computacao/c/${entry.id}/`)} subtopics={subtopics} readerMode>
+<NotesLayout title={title} topics={topics} activeTopic={sitePath(`/anotacoes/computacao/c/${entry.id}/`)} readerMode>
   <nav class="breadcrumbs" aria-label="Caminho da página">
     <a href={sitePath('/anotacoes/')}>Anotações</a><span class="separator">/</span>
     <a href={`${sitePath('/anotacoes/')}#computacao-title`}>Ciência da Computação</a><span class="separator">/</span>

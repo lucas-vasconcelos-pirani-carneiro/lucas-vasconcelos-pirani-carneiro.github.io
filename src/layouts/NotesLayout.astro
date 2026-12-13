@@ -4,13 +4,24 @@ import { sitePath } from '../utils/site-path';
 
 interface Props {
   title: string;
-  topics?: Array<{ label: string; href: string }>;
+  topics?: Array<{
+    id: string;
+    label: string;
+    href: string;
+    subtopics: Array<{
+      id: string;
+      parentId?: string;
+      label: string;
+      href: string;
+      depth: number;
+      hasChildren: boolean;
+    }>;
+  }>;
   readerMode?: boolean;
   activeTopic?: string;
-  subtopics?: Array<{ label: string; href: string; depth: number }>;
 }
 
-const { title, topics = [], readerMode = false, activeTopic, subtopics = [] } = Astro.props;
+const { title, topics = [], readerMode = false, activeTopic } = Astro.props;
 const navigation = [
   { label: 'Início', href: '/', icon: 'home' },
   { label: 'Projetos', href: '/projetos/', icon: 'projects' },
@@ -56,10 +67,46 @@ const icons = {
             <nav class="topic-nav" aria-label="Tópicos desta anotação">
               {topics.map((topic) => (
                 <div class="topic-group">
-                  <a href={topic.href} class:list={{ active: topic.href === activeTopic }} aria-current={topic.href === activeTopic ? 'page' : undefined} data-topic-link>{topic.label}</a>
-                  {topic.href === activeTopic && subtopics.length > 0 && (
-                    <nav class="subtopic-nav" aria-label="Subseções desta anotação">
-                      {subtopics.map((subtopic) => <a class:list={[`depth-${subtopic.depth}`]} href={subtopic.href} data-subtopic-link>{subtopic.label}</a>)}
+                  <div class="topic-group-heading">
+                    {topic.subtopics.length > 0 && (
+                      <button
+                        class="section-toggle"
+                        type="button"
+                        aria-expanded={topic.href === activeTopic ? 'true' : 'false'}
+                        aria-controls={`subtopics-${topic.id}`}
+                        aria-label={`${topic.href === activeTopic ? 'Recolher' : 'Expandir'} subseções de ${topic.label}`}
+                        data-subtopic-toggle
+                      >&gt;</button>
+                    )}
+                    <a href={topic.href} class:list={{ active: topic.href === activeTopic }} aria-current={topic.href === activeTopic ? 'page' : undefined} data-topic-link>{topic.label}</a>
+                  </div>
+                  {topic.subtopics.length > 0 && (
+                    <nav class="subtopic-nav" id={`subtopics-${topic.id}`} aria-label={`Subseções de ${topic.label}`} hidden={topic.href !== activeTopic}>
+                      <ul class="subtopic-list">
+                        {topic.subtopics.map((subtopic) => (
+                          <li
+                            class="subtopic-item"
+                            data-subtopic-item
+                            data-node-id={subtopic.id}
+                            data-parent-id={subtopic.parentId}
+                            data-depth={subtopic.depth}
+                            hidden={subtopic.depth > 2}
+                          >
+                            <div class="subtopic-row">
+                              {subtopic.hasChildren ? (
+                                <button
+                                  class="section-toggle"
+                                  type="button"
+                                  aria-expanded="false"
+                                  aria-label={`Expandir subseções de ${subtopic.label}`}
+                                  data-tree-toggle
+                                >&gt;</button>
+                              ) : <span class="section-toggle-spacer" aria-hidden="true" />}
+                              <a href={subtopic.href} data-subtopic-link={topic.href === activeTopic ? '' : undefined}>{subtopic.label}</a>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
                     </nav>
                   )}
                 </div>
@@ -110,11 +157,72 @@ const icons = {
       }
 
       const subtopicLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-subtopic-link]'));
+      for (const button of document.querySelectorAll<HTMLButtonElement>('[data-subtopic-toggle]')) {
+        button.addEventListener('click', () => {
+          const nav = document.getElementById(button.getAttribute('aria-controls') ?? '');
+          if (!nav) return;
+          const isExpanded = button.getAttribute('aria-expanded') === 'true';
+          nav.hidden = isExpanded;
+          button.setAttribute('aria-expanded', String(!isExpanded));
+          const topicTitle = button.closest('.topic-group')?.querySelector('[data-topic-link]')?.textContent?.trim() ?? 'seção';
+          button.setAttribute('aria-label', `${isExpanded ? 'Expandir' : 'Recolher'} subseções de ${topicTitle}`);
+        });
+      }
+
+      const subtopicItems = Array.from(document.querySelectorAll<HTMLElement>('[data-subtopic-item]'));
+      const hideDescendants = (parentId: string) => {
+        for (const item of subtopicItems.filter((candidate) => candidate.dataset.parentId === parentId)) {
+          item.hidden = true;
+          const childToggle = item.querySelector<HTMLButtonElement>('[data-tree-toggle]');
+          if (childToggle) childToggle.setAttribute('aria-expanded', 'false');
+          hideDescendants(item.dataset.nodeId ?? '');
+        }
+      };
+
+      for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tree-toggle]')) {
+        button.addEventListener('click', () => {
+          const item = button.closest<HTMLElement>('[data-subtopic-item]');
+          const nodeId = item?.dataset.nodeId;
+          if (!nodeId) return;
+          const isExpanded = button.getAttribute('aria-expanded') === 'true';
+          for (const child of subtopicItems.filter((candidate) => candidate.dataset.parentId === nodeId)) {
+            child.hidden = isExpanded;
+          }
+          if (isExpanded) hideDescendants(nodeId);
+          button.setAttribute('aria-expanded', String(!isExpanded));
+          const label = item?.querySelector('[data-subtopic-link]')?.textContent?.trim() ?? 'seção';
+          button.setAttribute('aria-label', `${isExpanded ? 'Expandir' : 'Recolher'} subseções de ${label}`);
+        });
+      }
+
       if (subtopicLinks.length) {
+        const decodeHash = (value: string) => {
+          try {
+            return decodeURIComponent(value);
+          } catch {
+            return value;
+          }
+        };
+        const hash = decodeHash(window.location.hash.slice(1));
+        const linkedHeading = subtopicLinks.find((link) => decodeHash(link.hash.slice(1)) === hash);
+        let activeItem = linkedHeading?.closest<HTMLElement>('[data-subtopic-item]');
+        while (activeItem) {
+          activeItem.hidden = false;
+          const parentId = activeItem.dataset.parentId;
+          if (!parentId) break;
+          const parent = subtopicItems.find((item) => item.dataset.nodeId === parentId);
+          if (!parent) break;
+          parent.hidden = false;
+          const parentToggle = parent.querySelector<HTMLButtonElement>('[data-tree-toggle]');
+          if (parentToggle) parentToggle.setAttribute('aria-expanded', 'true');
+          activeItem = parent;
+        }
+
         const updateActiveSubtopic = () => {
           let activeLink: HTMLAnchorElement | undefined;
           for (const link of subtopicLinks) {
-            const section = document.querySelector<HTMLElement>(link.hash);
+            if (link.closest<HTMLElement>('.subtopic-nav')?.hidden || link.closest<HTMLElement>('[data-subtopic-item]')?.hidden) continue;
+            const section = document.getElementById(decodeHash(link.hash.slice(1)));
             if (section && section.getBoundingClientRect().top <= 150) activeLink = link;
           }
           if (!activeLink && window.scrollY < 100) activeLink = subtopicLinks[0];
@@ -143,16 +251,19 @@ const icons = {
         button.setAttribute('aria-label', 'Copiar código');
         button.title = 'Copiar código';
         button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>';
+        const copyIcon = button.innerHTML;
         button.addEventListener('click', async () => {
           try {
             await navigator.clipboard.writeText(pre.innerText);
             button.setAttribute('aria-label', 'Código copiado');
             button.title = 'Código copiado';
             button.classList.add('copied');
+            button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path class="copy-checkmark" d="m5 12 4 4L19 6"/></svg>';
             window.setTimeout(() => {
               button.setAttribute('aria-label', 'Copiar código');
               button.title = 'Copiar código';
               button.classList.remove('copied');
+              button.innerHTML = copyIcon;
             }, 1600);
           } catch {
             button.setAttribute('aria-label', 'Não foi possível copiar');
@@ -180,13 +291,26 @@ const icons = {
   .topic-nav-title { margin: 27px 0 8px 10px; color: #9299a0; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
   .topic-nav { display: grid; gap: 3px; min-height: 0; overflow-y: auto; }
   .topic-group { min-width: 0; }
-  .topic-nav a { padding: 7px 10px; border-radius: 5px; color: #68727b; font-size: 12px; line-height: 1.4; }
-  .topic-nav a:hover { background: #f2f7fc; color: #076fd1; }
-  .topic-nav a.active { background: #f2f7fc; color: #076fd1; }
-  .subtopic-nav { display: grid; gap: 2px; margin: 3px 0 8px; padding-left: 12px; border-left: 1px solid #e4e8eb; }
-  .subtopic-nav a { padding: 5px 8px; border-radius: 4px; color: #7b838b; font-size: 11px; line-height: 1.4; }
-  .subtopic-nav a.depth-3 { margin-left: 9px; }
-  .subtopic-nav a:hover, .subtopic-nav a.active { background: #f2f7fc; color: #076fd1; }
+  .topic-group-heading { display: flex; align-items: stretch; }
+  .topic-group-heading > a { flex: 1; min-width: 0; }
+  .topic-group-heading > a { padding: 7px 10px; border-radius: 5px; color: #68727b; font-size: 12px; line-height: 1.4; }
+  .topic-group-heading > a:hover { background: #f2f7fc; color: #076fd1; }
+  .topic-group-heading > a.active { background: #f2f7fc; color: #076fd1; }
+  .subtopic-nav { margin: 3px 0 8px; padding-left: 8px; border-left: 1px solid #e4e8eb; }
+  .subtopic-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .subtopic-item[data-depth="3"] { padding-left: 10px; }
+  .subtopic-item[data-depth="4"] { padding-left: 20px; }
+  .subtopic-item[data-depth="5"] { padding-left: 30px; }
+  .subtopic-item[data-depth="6"] { padding-left: 40px; }
+  .subtopic-item[hidden] { display: none; }
+  .subtopic-row { display: flex; align-items: stretch; }
+  .subtopic-row > a { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 4px; color: #7b838b; font-size: 11px; line-height: 1.4; }
+  .subtopic-row > a:hover, .subtopic-row > a.active { background: #f2f7fc; color: #076fd1; }
+  .section-toggle-spacer { width: 17px; flex: 0 0 17px; }
+  .section-toggle { display: grid; width: 17px; flex: 0 0 17px; place-items: center; border: 0; border-radius: 4px; background: transparent; color: #7b838b; font: inherit; font-size: 13px; cursor: pointer; transition: background .18s ease, color .18s ease, transform .18s ease; }
+  .section-toggle:hover { background: #f2f7fc; color: #076fd1; }
+  .section-toggle[aria-expanded="true"] { transform: rotate(90deg); }
+  .subtopic-nav[hidden] { display: none; }
   .main-content { width: min(100% - 272px, 1250px); margin-left: 272px; padding: 56px 64px 26px; }
   .page-footer { display: flex; justify-content: space-between; padding-top: 23px; color: #9299a0; font-size: 10px; }
 
@@ -228,6 +352,14 @@ const icons = {
   :global(.copy-code) { position: absolute; top: 8px; right: 8px; display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid #dfe4e8; border-radius: 5px; background: #fff; color: #68727b; opacity: .8; cursor: pointer; }
   :global(.copy-code:hover), :global(.copy-code.copied) { color: #0875dc; opacity: 1; }
   :global(.copy-code svg) { width: 17px; height: 17px; }
+  :global(.copy-code.copied) { border-color: #263746; background: #202b36; color: #50a6ff; animation: copy-success-pop .28s ease-out; }
+  :global(.copy-checkmark) { stroke-dasharray: 24; stroke-dashoffset: 24; animation: copy-check-draw .3s ease-out forwards; }
+  @keyframes copy-success-pop { 0% { transform: scale(.78); } 65% { transform: scale(1.1); } 100% { transform: scale(1); } }
+  @keyframes copy-check-draw { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.copy-code.copied), :global(.copy-checkmark) { animation: none; }
+    :global(.copy-checkmark) { stroke-dashoffset: 0; }
+  }
   :global(.markdown code) { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   :global(.markdown :not(pre) > code) { padding: 2px 5px; border-radius: 4px; background: #f0f2f4; font-size: .9em; }
   :global(.markdown img) { display: block; max-width: min(100%, 780px); height: auto; margin: 18px auto; border-radius: 5px; }
@@ -253,10 +385,10 @@ const icons = {
     .nav-icon { width: 17px; height: 17px; flex-basis: 17px; }
     .topic-nav-title { margin: 14px 0 6px 3px; }
     .topic-nav { display: flex; gap: 4px; margin-right: -20px; padding: 0 20px 4px 0; overflow-x: auto; overflow-y: hidden; }
-    .topic-nav a { flex: 0 0 auto; padding: 7px 9px; border: 1px solid #e8ebee; }
+    .topic-group-heading > a { flex: 0 0 auto; padding: 7px 9px; border: 1px solid #e8ebee; }
     .topic-group { flex: 0 0 auto; }
-    .subtopic-nav { display: grid; max-height: 190px; overflow-y: auto; margin: 3px 0 0; padding-left: 6px; }
-    .subtopic-nav a { white-space: normal; }
+    .subtopic-nav { max-height: 190px; overflow-y: auto; margin: 3px 0 0; padding-left: 6px; }
+    .subtopic-row > a { white-space: normal; }
     .main-content { width: 100%; margin: 0; padding: 37px 22px 22px; }
     :global(.markdown) { font-size: 14px; }
   }

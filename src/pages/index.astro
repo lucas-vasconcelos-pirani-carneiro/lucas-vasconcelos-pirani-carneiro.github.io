@@ -59,7 +59,7 @@ const contactIcons = {
       (() => {
         let savedTheme = null;
         try { savedTheme = localStorage.getItem('site-theme'); } catch {}
-        document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = savedTheme || 'light';
       })();
     </script>
     <title>Sobre | {fullName}</title>

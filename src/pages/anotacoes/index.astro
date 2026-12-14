@@ -44,7 +44,7 @@ const bookIcon = '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 
       (() => {
         let savedTheme = null;
         try { savedTheme = localStorage.getItem('site-theme'); } catch {}
-        document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = savedTheme || 'light';
       })();
     </script>
     <title>Anotações | Lucas Vasconcelos Pirani Carneiro</title>

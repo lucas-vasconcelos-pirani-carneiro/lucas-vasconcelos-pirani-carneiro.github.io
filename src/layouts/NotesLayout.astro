@@ -1,6 +1,8 @@
 ---
 import 'katex/dist/katex.min.css';
 import { sitePath } from '../utils/site-path';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import '../styles/theme.css';
 
 interface Props {
   title: string;
@@ -41,6 +43,13 @@ const icons = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href={sitePath('/favicon.svg')} />
+    <script is:inline>
+      (() => {
+        let savedTheme = null;
+        try { savedTheme = localStorage.getItem('site-theme'); } catch {}
+        document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
+    </script>
     <title>{title} | Anotações</title>
   </head>
   <body>
@@ -114,6 +123,7 @@ const icons = {
             </nav>
           </>
         )}
+        <ThemeToggle />
       </aside>
       <main class="main-content">
         <slot />

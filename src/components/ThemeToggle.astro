@@ -1,0 +1,38 @@
+<button class="theme-toggle" type="button" data-theme-toggle aria-label="Ativar tema escuro" title="Ativar tema escuro">
+  <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+  </svg>
+  <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+  </svg>
+  <span>Tema escuro</span>
+</button>
+
+<script>
+  const themeToggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+
+  if (themeToggle) {
+    const syncThemeToggle = () => {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      const action = dark ? 'Ativar tema claro' : 'Ativar tema escuro';
+      themeToggle.setAttribute('aria-label', action);
+      themeToggle.setAttribute('title', action);
+      const label = themeToggle.querySelector('span');
+      if (label) label.textContent = dark ? 'Tema claro' : 'Tema escuro';
+      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111820' : '#ffffff');
+    };
+
+    syncThemeToggle();
+    themeToggle.addEventListener('click', () => {
+      const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = nextTheme;
+      try {
+        localStorage.setItem('site-theme', nextTheme);
+      } catch {
+        // O tema continua funcionando durante a sessão mesmo sem armazenamento local.
+      }
+      syncThemeToggle();
+    });
+  }
+</script>

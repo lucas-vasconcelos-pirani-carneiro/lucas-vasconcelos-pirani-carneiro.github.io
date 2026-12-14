@@ -1,5 +1,7 @@
 ---
 import { sitePath } from '../utils/site-path';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import '../styles/theme.css';
 
 const fullName = 'Lucas Vasconcelos Pirani Carneiro';
 const links = [
@@ -53,6 +55,13 @@ const contactIcons = {
     <meta name="description" content="Currículo, projetos e anotações de Lucas Vasconcelos Pirani Carneiro." />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href={sitePath('/favicon.svg')} />
+    <script is:inline>
+      (() => {
+        let savedTheme = null;
+        try { savedTheme = localStorage.getItem('site-theme'); } catch {}
+        document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
+    </script>
     <title>Sobre | {fullName}</title>
   </head>
   <body>
@@ -70,6 +79,7 @@ const contactIcons = {
             </a>
           ))}
         </nav>
+        <ThemeToggle />
 
       </aside>
 

@@ -1,5 +1,7 @@
 ---
 import { sitePath } from '../../utils/site-path';
+import ThemeToggle from '../../components/ThemeToggle.astro';
+import '../../styles/theme.css';
 
 const navigation = [
   { label: 'Início', href: '/', icon: 'home' },
@@ -38,6 +40,13 @@ const bookIcon = '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 
     <meta name="description" content="Anotações de computação e leituras de Lucas Vasconcelos Pirani Carneiro." />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href={sitePath('/favicon.svg')} />
+    <script is:inline>
+      (() => {
+        let savedTheme = null;
+        try { savedTheme = localStorage.getItem('site-theme'); } catch {}
+        document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
+    </script>
     <title>Anotações | Lucas Vasconcelos Pirani Carneiro</title>
   </head>
   <body>
@@ -54,6 +63,7 @@ const bookIcon = '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 
             </a>
           ))}
         </nav>
+        <ThemeToggle />
       </aside>
 
       <main class="main-content">

@@ -1,16 +1,6 @@
 import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { githubCNotesLoader } from './content/github-c-notes';
 
-const cNotes = defineCollection({
-  loader: glob({
-    base: './src/content/c/anotacoes',
-    pattern: '*.md',
-    generateId: ({ entry }: { entry: string }) => entry
-      .replace(/\.md$/i, '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase(),
-  }),
-});
+const cNotes = defineCollection({ loader: githubCNotesLoader() });
 
 export const collections = { cNotes };

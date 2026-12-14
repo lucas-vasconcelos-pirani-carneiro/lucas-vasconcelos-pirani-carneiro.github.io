@@ -248,8 +248,17 @@ const icons = {
         updateActiveSubtopic();
       }
 
+      const mermaidNodes: HTMLElement[] = [];
       for (const pre of document.querySelectorAll<HTMLElement>('.markdown pre')) {
         if (pre.parentElement?.classList.contains('code-block')) continue;
+        const mermaidCode = pre.querySelector<HTMLElement>('code.language-mermaid');
+        if (mermaidCode) {
+          pre.dataset.mermaidSource = mermaidCode.textContent ?? '';
+          pre.classList.add('mermaid');
+          pre.textContent = pre.dataset.mermaidSource;
+          mermaidNodes.push(pre);
+          continue;
+        }
         const wrapper = document.createElement('div');
         wrapper.className = 'code-block';
         pre.before(wrapper);
@@ -281,6 +290,26 @@ const icons = {
           }
         });
         wrapper.append(button);
+      }
+
+      if (mermaidNodes.length > 0) {
+        import('mermaid').then(({ default: mermaid }) => {
+          const renderDiagrams = async () => {
+            for (const node of mermaidNodes) {
+              node.textContent = node.dataset.mermaidSource ?? '';
+              node.removeAttribute('data-processed');
+            }
+            mermaid.initialize({
+              startOnLoad: false,
+              securityLevel: 'strict',
+              theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default',
+            });
+            await mermaid.run({ nodes: mermaidNodes });
+          };
+
+          void renderDiagrams();
+          window.addEventListener('site-theme-change', () => void renderDiagrams());
+        }).catch((error: unknown) => console.error('Não foi possível renderizar os diagramas Mermaid.', error));
       }
     </script>
   </body>
@@ -358,6 +387,8 @@ const icons = {
   :global(.markdown .markdown-alert-warning), :global(.markdown .markdown-alert-caution) { border-color: #bf8700; background: #fff9e9; }
   :global(.markdown .markdown-alert-warning .markdown-alert-title), :global(.markdown .markdown-alert-caution .markdown-alert-title) { color: #9a6700; }
   :global(.markdown pre) { max-width: 100%; overflow-x: auto; padding: 17px 19px; border-radius: 6px; background: #f4f6f8; font-size: 13px; line-height: 1.6; }
+  :global(.markdown pre.mermaid) { overflow-x: auto; background: transparent; text-align: center; white-space: normal; }
+  :global(.markdown pre.mermaid svg) { max-width: 100%; height: auto; }
   :global(.code-block) { position: relative; margin: 18px 0; }
   :global(.code-block pre) { margin: 0; }
   :global(.copy-code) { position: absolute; top: 8px; right: 8px; display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid #dfe4e8; border-radius: 5px; background: #fff; color: #68727b; opacity: .8; cursor: pointer; }

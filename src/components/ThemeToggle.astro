@@ -33,6 +33,7 @@
         // O tema continua funcionando durante a sessão mesmo sem armazenamento local.
       }
       syncThemeToggle();
+      window.dispatchEvent(new CustomEvent('site-theme-change'));
     });
   }
 </script>
